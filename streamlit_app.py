@@ -48,6 +48,15 @@ if df.empty:
     st.warning("W pliku nie ma meczów. Skopiuj całą stronę z ofertą i wgraj ją ponownie.")
     st.stop()
 
+# Trwające mecze pomija parser. Plik mógł się zestarzeć, więc sprawdzamy też godzinę.
+teraz = datetime.now(ZoneInfo("Europe/Warsaw")).replace(tzinfo=None)
+if st.sidebar.checkbox("Ukryj też mecze po godzinie rozpoczęcia", value=True):
+    start = pd.to_datetime(df["Data"].astype(str) + " " + df["Godzina"])
+    df = df[start > teraz]
+if df.empty:
+    st.warning("Wszystkie mecze z pliku już się zaczęły. Wgraj nowszą stronę z ofertą.")
+    st.stop()
+
 with st.sidebar:
     st.header("Filtry")
     ligi = st.multiselect("Liga", sorted(df["Liga"].unique()), placeholder="Wszystkie")
