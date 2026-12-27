@@ -6,6 +6,11 @@ DATA_RE = re.compile(
     r"^(?:(dzisiaj|jutro)|(?:pon|wt|śr|czw|pt|sob|niedz)\.,? (\d{1,2}\.\d{1,2}\.\d{4}),?) (\d{1,2}:\d{2})$",
     re.IGNORECASE,
 )
+# Zamiast daty trwający mecz ma np. "1. poł. - 37m" albo "Przerwa".
+NA_ZYWO_RE = re.compile(
+    r"^(?:[12]\. ?poł\. ?[-–] ?\d{1,3}(?:\+\d+)? ?(?:m|min|')?|przerwa)$",
+    re.IGNORECASE,
+)
 KURS_RE = re.compile(r"^\d+\.\d{2}$")
 POMIJANE = {"BB", "90:00", "LIVE", "TV", "S"}
 
@@ -34,7 +39,7 @@ def _kursy(blok: list[str], naglowek: str, etykiety: list[str]) -> list[float | 
 
 def parsuj(tekst: str, dzien_pobrania: date) -> list[dict]:
     linie = [l.strip() for l in tekst.splitlines() if l.strip()]
-    starty = [i for i, l in enumerate(linie) if DATA_RE.match(l)]
+    starty = [i for i, l in enumerate(linie) if DATA_RE.match(l) or NA_ZYWO_RE.match(l)]
     mecze, liga, ostatnia_druzyna = [], "", -1
 
     for nr, start in enumerate(starty):
@@ -59,6 +64,9 @@ def parsuj(tekst: str, dzien_pobrania: date) -> list[dict]:
         if len(druzyny) < 2:
             continue
         gosp, gosc = druzyny
+        # Trwający mecz wyznacza granicę i ligę, ale nie trafia do tabeli.
+        if NA_ZYWO_RE.match(linie[start]):
+            continue
 
         k1, kx, k2 = _kursy(blok, "Wynik meczu", [gosp, "Remis", gosc])
         k1x, k12, kx2 = _kursy(blok, "Mecz: dwójtyp", ["10", "12", "02"])
